@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Framepick 拾镜 · 本地分镜剪辑</title>
+<link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/style.css">
+<body>
+<header>
+  <div class="brand"><img src="mark.svg" width="32" alt="">Framepick</div>
+  <span class="split"></span>
+  <button id="projects" title="切换、新建或重命名项目"><b id="title">拾镜</b><i data-i="down"></i></button>
+  <span id="saved"></span>
+  <div class="grow"></div>
+  <button class="icon" id="help" aria-label="使用指南" title="使用指南"><i data-i="help"></i></button>
+  <button class="secondary" id="import"><i data-i="import"></i>导入素材</button>
+  <button class="primary" id="export"><i data-i="export"></i>导出<span class="long"> MP4</span></button>
+</header>
+<main>
+  <aside class="script">
+    <div class="tabs"><button id="scriptTab" class="tab selected"><i data-i="list"></i>文字分镜</button><button id="mediaTab" class="tab"><i data-i="folder"></i>素材库 <span id="count"></span></button></div>
+    <div id="story">
+      <div class="toolbar"><span id="lineCount"></span><div class="grow"></div><button id="paste" class="subtle"><i data-i="paste"></i>粘贴脚本</button></div>
+      <div id="rows"></div>
+      <div class="matchWrap"><button id="match" class="primary"><i data-i="magic"></i><span>AI 选镜</span></button></div>
+    </div>
+    <div id="library" hidden></div>
+  </aside>
+  <section class="monitor">
+    <div class="toolbar">
+      <h2>成片预览</h2>
+      <div class="grow"></div>
+      <button id="ratio" class="compact" title="切换画幅"><i data-i="box"></i><span>16:9</span><i data-i="down"></i></button>
+    </div>
+    <div class="screen" id="screen">
+      <div id="canvas">
+        <video id="video" playsinline preload="auto"></video>
+        <div id="blank" hidden></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="time"><span id="now">00:00.0</span><span> / </span><span id="total">00:00.0</span></div>
+      <div class="transport">
+        <button class="icon" id="prev" aria-label="上一镜" title="上一镜"><i data-i="prev"></i></button>
+        <button class="icon" id="play" aria-label="播放或暂停" title="播放或暂停（空格）"><i data-i="play"></i></button>
+        <button class="icon" id="next" aria-label="下一镜" title="下一镜"><i data-i="next"></i></button>
+      </div>
+      <div class="right">
+        <button id="sound" class="icon" title="切换原声" aria-label="切换原声"></button>
+        <button id="full" class="icon" title="全屏预览" aria-label="全屏预览"><i data-i="full"></i></button>
+      </div>
+    </div>
+  </section>
+  <aside class="detail" id="detail"></aside>
+</main>
+<section class="timeline">
+  <div class="toolbar"><h2><i data-i="tracks"></i>时间线</h2>
+    <span class="split"></span>
+    <button id="undo" class="icon" title="撤销 (Ctrl+Z)" aria-label="撤销"><i data-i="undo"></i></button>
+    <button id="redo" class="icon" title="重做 (Ctrl+Y)" aria-label="重做"><i data-i="redo"></i></button>
+    <span class="split"></span>
+    <button id="trim" class="subtle" title="精确修改当前镜头的入点和时长"><i data-i="trim"></i>调整剪点</button>
+    <div class="grow"></div>
+    <button id="minus" class="icon" title="缩小" aria-label="缩小"><i data-i="minus"></i></button>
+    <input id="zoom" type="range" min="1" max="4" step="0.25" value="1" aria-label="时间线缩放">
+    <button id="plus" class="icon" title="放大" aria-label="放大"><i data-i="plus"></i></button>
+  </div>
+  <div id="trackscroll"><div id="track">
+    <div id="ticks"></div><div id="clips"></div><div id="needle"></div>
+  </div></div>
+  <div class="foot"><span class="dot"></span>本地 AI <span class="fine">SigLIP 2</span><span class="divider"></span><span id="credit"></span><div class="grow"></div><span class="keys"><kbd>空格</kbd> 播放　<kbd>←</kbd> <kbd>→</kbd> 逐帧　拖动分镜可排序</span></div>
+</section>
+<input type="file" id="files" multiple hidden accept=".mp4,.avi,.mov,.m4v,.webm,.mkv">
+<dialog id="dialog"></dialog>
+<div id="busy" hidden><div class="busyBox"><div class="spinner"></div><strong id="status"></strong><progress max="1" id="progress"></progress><span id="substatus"></span></div></div>
+<div id="drop" hidden>松开以导入视频</div>
+<div id="toast" role="status" hidden></div>
+<script src="icons.js"></script><script src="editor.js"></script><script src="actions.js"></script>
+</body>
+</html>

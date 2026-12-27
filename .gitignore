@@ -1,0 +1,12 @@
+.runtime-root
+.framepick/
+.local/
+*.log
+*.part
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+.env
+.env.*
+docs/github-metadata.md
