@@ -11,7 +11,7 @@ For creators sorting through hours of footage, Framepick uses local AI video sea
 ## Quick start
 
 ```text
-Follow the Quick start at https://github.com/wind127/framepick#quick-start to run Framepick locally, verify that http://127.0.0.1:7854/api/state lists eight demo videos and five shots in the demo, and return the editor URL.
+Follow the Quick start at https://github.com/wind127/framepick#quick-start locally, check /api/state on the port printed by the launcher for eight demo videos and five shots, and return the editor URL on that same port.
 ```
 
 Use Windows with 64-bit Python 3.10–3.12, Git and an H.264 browser such as Edge. The first launch downloads Python packages including FFmpeg and about 382 MB of model files from Hugging Face. Allow 2 GB for setup plus storage for your footage. No API key, paid account or GPU is required.
@@ -24,7 +24,9 @@ cd framepick
 python -B -X utf8 launch.py
 ```
 
-Open [the editor](http://127.0.0.1:7854/) after indexing. You can also double-click **Start.cmd** to launch and open the browser. The Chinese interface opens **离开地球** with eight NASA excerpts and five shots totaling 15 seconds. Press Space to play. Select shot 02, click **编辑** (Edit), enter **金黄色的太阳耀斑** (golden solar flare) and save. The new shot should show the Sun. Press Ctrl+Z to undo.
+**After indexing**, open [the editor](http://127.0.0.1:7854/) and [the demo state](http://127.0.0.1:7854/api/state) on the port printed by the launcher. If you started with `--port 7855`, use 7855 in both links. In the response, check that `demo.ids` contains eight video IDs and `demo.lines` contains five shots.
+
+The Chinese editor opens **离开地球** with eight NASA excerpts and five shots totaling 15 seconds. Press Space to play. Select shot 02, click **编辑** (Edit), enter **金黄色的太阳耀斑** (golden solar flare) and save. The new shot should show the Sun. Press Ctrl+Z to undo.
 
 To change where a shot starts or how long it lasts, choose **调整剪点** (Trim). Choose **导出 MP4** (Export MP4) to render the cut, then save the finished video.
 
