@@ -35,5 +35,11 @@ class RankingTests(unittest.TestCase):
         picks=assemble([self.src,second],[self.a,self.a],[8,8])
         self.assertNotEqual(picks[0][0]['id'],picks[1][0]['id'])
 
+    def test_last_frame_stays_inside_fractional_duration(self):
+        src = Source('short', 2.03, np.array([0., 1., 2.]), np.array([self.a, self.a, self.b]))
+        cut = ranked([src], self.b, 1.)[0]
+        self.assertLessEqual(cut['start'] + cut['length'], src.duration)
+        self.assertAlmostEqual(cut['start'], 1.)
+
     def test_normalization(self):
         np.testing.assert_allclose(normalize(np.array([[3.,4.],[0.,0.]])),[[.6,.8],[0,0]])

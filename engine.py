@@ -103,7 +103,9 @@ def ranked(sources, query, length):
         scores = src.vectors @ query
         dur = min(length, src.duration)
         times = src.times
-        starts = np.rint(np.clip(times-dur/2,0,src.duration-dur)*FPS)/FPS
+        # Rounding a clipped timestamp up can move the final frame past EOF.
+        last_frame = np.floor((src.duration-dur)*FPS + 1e-9)
+        starts = np.clip(np.rint((times-dur/2)*FPS),0,last_frame)/FPS
         begin, end = np.searchsorted(times, starts-.0001), np.searchsorted(times, starts+dur-.0001)
         sums = np.r_[0.,np.cumsum(scores,dtype=np.float64)]
         means = (sums[end]-sums[begin])/np.maximum(1,end-begin)
