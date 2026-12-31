@@ -79,8 +79,9 @@ def import_video(src, name, key, progress):
         folder = Path(work)/key
         folder.mkdir()
         path = folder/'play.mp4'
-        media.proxy(src,path,lambda f: progress('准备预览',f*.35))
-        engine.index_video(path,folder,name,not meta['audio'],lambda f: progress('AI 正在识别画面',.35+.65*f))
+        frames = media.proxy(src, path, lambda f: progress('准备预览', f*.35), source_info=meta)
+        engine.index_video(path, folder, name, not meta['audio'],
+                           lambda f: progress('AI 正在识别画面', .35+.65*f), frame_count=frames)
         folder.rename(dest)
     return info(key)
 
@@ -183,7 +184,8 @@ async def upload(request:Request):
         raise HTTPException(413,'素材盘剩余空间不足，建议预留文件大小的两倍。')
     tmp = TemporaryDirectory(dir=HOME)
     src = Path(tmp.name)/('source'+suffix)
-    h = hashlib.sha256(b'user-v1')
+    # Reimporting should rebuild truncated previews without breaking old timelines.
+    h = hashlib.sha256(b'user-v2')
     total = 0
     try:
         with src.open('xb') as out:

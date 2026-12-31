@@ -127,38 +127,50 @@ def _staging(dest: Path):
         raise MediaError("无法保存视频，请检查文件名、写入权限和磁盘空间。") from exc
 
 
-def _encode(args: list[str], seconds: float, progress: Progress):
+def _encode(args: list[str], seconds: float, progress: Progress) -> int:
     message = "视频转换失败，请检查素材是否完整及磁盘空间是否充足。"
+    frames = 0
     with _stream(["-progress", "pipe:1"] + args, message) as output:
         last = 0.0
         for line in output:
-            if line.startswith(b"out_time_us="):
+            if line.startswith(b"frame="):
+                value = line.partition(b"=")[2].strip()
+                if value.isdigit():
+                    frames = int(value)
+            elif line.startswith(b"out_time_us="):
                 value = line.partition(b"=")[2].strip()
                 if value.isdigit():
                     fraction = min(int(value) / (seconds * 1_000_000), 0.99)
                     if fraction > last:
                         progress(fraction)
                         last = fraction
+    return frames
 
 
-def proxy(src: Path, dest: Path, progress: Progress) -> None:
-    """Make a seekable 24 fps MP4 with square pixels and continuous stereo audio."""
+def proxy(src: Path, dest: Path, progress: Progress, *, source_info: dict | None = None) -> int:
+    """Make a seekable 24 fps MP4 and return the encoded video frame count."""
     progress(0.0)
-    info = probe(src)
+    info = source_info if source_info is not None else probe(src)
     # Resolve anamorphic pixels using the display aspect ratio, then round to
     # even dimensions for 4:2:0. FFmpeg applies display rotation before scaling.
     height = "min(ih,1280/max(1,dar))"
     vf = (f"fps={_FPS},scale='max(2,round({height}*dar/2)*2)':"
           f"'max(2,round({height}/2)*2)':flags=bicubic,setsar=1")
     audio = ["-map", "0:a:0"] if info["audio"] else ["-map", "1:a:0"]
+    # The reported input duration is rounded to centiseconds. Let the video
+    # stream end the output via -shortest, with a one-frame margin on the cap.
+    limit = info["duration"] + 1 / _FPS
     with _staging(dest) as movie:
         args = _source(src) + ([] if info["audio"] else _SILENCE)
         args += ["-map", "0:V:0"] + audio + _STRIP + [
             "-vf", vf, "-af", "aresample=48000:async=1:first_pts=0,apad", "-shortest",
-            "-t", f"{info['duration']:.6f}"] + _VIDEO + _AUDIO + [
+            "-t", f"{limit:.6f}"] + _VIDEO + _AUDIO + [
             "-movflags", "+faststart", "-f", "mp4", str(movie)]
-        _encode(args, info["duration"], progress)
+        frames = _encode(args, info["duration"], progress)
+        if not frames:
+            raise MediaError("未能生成预览画面，请检查视频素材。")
     progress(1.0)
+    return frames
 
 
 def samples(src: Path, step: float) -> Iterator[tuple[float, Image.Image]]:

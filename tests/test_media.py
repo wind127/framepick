@@ -4,7 +4,11 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
+import numpy as np
+
+import engine
 import media
 
 
@@ -68,6 +72,34 @@ class MediaTests(unittest.TestCase):
         self.assertGreater(frames[0][1].getpixel((100, 100))[0], 200)
         self.assertGreater(frames[2][1].getpixel((100, 100))[1], 200)
         self.assertEqual([f.size for _, f in media.samples(self.quiet, 5)], [(216, 384)])
+
+    def test_preview_and_index_retain_the_final_frame_at_fractional_seconds(self):
+        # FFmpeg prints durations to two decimal places. 13/24 and 14/24
+        # seconds round down to 0.54 and 0.58, respectively.
+        for count in (13, 14, 26):
+            with self.subTest(frames=count):
+                folder = self.root / f"clip-{count}"
+                folder.mkdir()
+                source, preview = folder / "original.mp4", folder / "play.mp4"
+                ffmpeg("-f", "lavfi", "-i", "color=red:s=64x48:r=24",
+                       "-frames:v", count, "-threads:v", 2, "-c:v", "libx264", source)
+                events = []
+                frames = media.proxy(source, preview, events.append)
+                decoded = ffmpeg("-i", preview, "-map", "0:V:0", "-vf", "scale=2:2",
+                                 "-fps_mode", "passthrough", "-threads:v", 1,
+                                 "-pix_fmt", "rgb24", "-f", "rawvideo", "-")
+                self.assertEqual(len(decoded), count * 2 * 2 * 3)
+                self.assertEqual(frames, count)
+                self.check_progress(events)
+                with patch.object(engine, "images", side_effect=lambda batch: np.ones((len(batch), 2))), \
+                        patch.object(media, "probe", side_effect=AssertionError("redundant duration probe")):
+                    data = engine.index_video(preview, folder, source.name, True, lambda _: None,
+                                              frame_count=frames)
+                self.assertEqual(data["duration"], count / 24)
+                indexed = engine.Source.load(folder)
+                self.assertEqual(indexed.duration, count / 24)
+                self.assertEqual(len(indexed.times), len(indexed.vectors))
+                self.assertTrue(np.all(indexed.times < indexed.duration))
 
     def test_display_rotation_is_applied_once(self):
         rotated = self.root / "rotated.mov"

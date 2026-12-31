@@ -3,7 +3,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from functools import lru_cache
 import json
-import math
 import os
 
 import numpy as np
@@ -46,10 +45,13 @@ def images(frames):
     vectors = encoder('vision').run(['pooler_output'], {'pixel_values': pixels})[0]
     return normalize(vectors)
 
-def index_video(path: Path, dest: Path, name: str, silent: bool, progress):
+def index_video(path: Path, dest: Path, name: str, silent: bool, progress, *, frame_count=None):
     from media import probe, samples
-    info = probe(path)
-    duration = math.floor(info['duration'] * FPS + .05)/FPS
+    # New proxies have an exact count. Older callers may supply a 24 fps
+    # preview on disk, whose printed duration is rounded to centiseconds.
+    if frame_count is None:
+        frame_count = round(probe(path)['duration'] * FPS)
+    duration = frame_count / FPS
     if duration < 0.5:
         raise ValueError('视频太短，请选择至少 0.5 秒的素材。')
     step = max(0.5, min(2., duration/120), duration/800)
